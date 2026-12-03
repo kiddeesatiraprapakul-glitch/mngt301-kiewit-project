@@ -121,22 +121,42 @@
     <form class="checklist" id="skills-form">
       <div class="checklist-top">
         <label>Crew member name
-          <input type="text" name="worker" autocomplete="off">
+          <input type="text" name="worker" id="worker-name" autocomplete="off">
         </label>
-        <button type="button" class="btn btn-small" id="print-btn">Print checklist</button>
+        <button type="submit" class="btn btn-small btn-add">Add to table</button>
         <button type="reset" class="btn btn-small">Clear</button>
       </div>
       <fieldset class="checks">
         <legend class="sr-only" style="position:absolute;left:-9999px">Training completed</legend>
-        <label><input type="checkbox"> Site safety orientation complete</label>
-        <label><input type="checkbox"> OSHA 10 or OSHA 30 card</label>
-        <label><input type="checkbox"> Fall protection training</label>
-        <label><input type="checkbox"> Equipment specific hands-on training</label>
-        <label><input type="checkbox"> Pre-use equipment inspection</label>
-        <label><input type="checkbox"> Knows who to contact for help</label>
+        <label><input type="checkbox" data-short="Safety orientation"> Site safety orientation complete</label>
+        <label><input type="checkbox" data-short="OSHA 10/30"> OSHA 10 or OSHA 30 card</label>
+        <label><input type="checkbox" data-short="Fall protection"> Fall protection training</label>
+        <label><input type="checkbox" data-short="Hands-on equipment"> Equipment specific hands-on training</label>
+        <label><input type="checkbox" data-short="Pre-use inspection"> Pre-use equipment inspection</label>
+        <label><input type="checkbox" data-short="Knows who to contact"> Knows who to contact for help</label>
       </fieldset>
       <p class="progress" id="progress" aria-live="polite">0 of 6 complete</p>
+      <p class="form-msg" id="form-msg" aria-live="polite"></p>
     </form>
+
+    <div class="roster" id="roster">
+      <div class="roster-head">
+        <h3>Crew Skills Table</h3>
+        <p class="print-date" id="print-date"></p>
+      </div>
+      <div class="table-scroll">
+        <table class="roster-table" id="roster-table">
+          <thead><tr id="roster-head-row"></tr></thead>
+          <tbody id="roster-body">
+            <tr class="empty-row"><td colspan="9">No crew members added yet. Fill in the checklist above and click Add to table.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="roster-actions">
+        <button type="button" class="btn btn-small" id="print-btn">Print table</button>
+        <button type="button" class="btn btn-small btn-ghost" id="clear-table-btn">Clear table</button>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -201,14 +221,106 @@
     var form = document.getElementById('skills-form');
     var boxes = form.querySelectorAll('.checks input[type="checkbox"]');
     var progress = document.getElementById('progress');
+    var nameInput = document.getElementById('worker-name');
+    var msg = document.getElementById('form-msg');
+    var headRow = document.getElementById('roster-head-row');
+    var body = document.getElementById('roster-body');
+    var emptyRow = body.querySelector('.empty-row');
+
     function update() {
       var done = 0;
       boxes.forEach(function (b) { if (b.checked) done++; });
       progress.textContent = done + ' of ' + boxes.length + ' complete';
     }
     form.addEventListener('change', update);
-    form.addEventListener('reset', function () { setTimeout(update, 0); });
-    document.getElementById('print-btn').addEventListener('click', function () { window.print(); });
+    form.addEventListener('reset', function () { msg.textContent = ''; setTimeout(update, 0); });
+
+    // Build the table header from the checklist items
+    function th(text, cls) {
+      var cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = text;
+      if (cls) cell.className = cls;
+      headRow.appendChild(cell);
+    }
+    th('Crew member');
+    boxes.forEach(function (b) { th(b.getAttribute('data-short')); });
+    th('Total');
+    th('', 'no-print');
+
+    function refreshEmpty() {
+      var hasRows = body.querySelectorAll('tr:not(.empty-row)').length > 0;
+      emptyRow.style.display = hasRows ? 'none' : '';
+    }
+
+    // Add the current checklist as a row
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var name = nameInput.value.trim();
+      if (!name) {
+        msg.textContent = 'Type the crew member name before adding.';
+        nameInput.focus();
+        return;
+      }
+      var row = document.createElement('tr');
+      var nameCell = document.createElement('td');
+      nameCell.className = 'name-cell';
+      nameCell.textContent = name;
+      row.appendChild(nameCell);
+
+      var done = 0;
+      boxes.forEach(function (b) {
+        var td = document.createElement('td');
+        td.className = 'mark';
+        if (b.checked) {
+          done++;
+          td.textContent = '✓';
+          td.setAttribute('aria-label', 'Yes');
+        } else {
+          td.textContent = '✕';
+          td.className = 'mark missing';
+          td.setAttribute('aria-label', 'No');
+        }
+        row.appendChild(td);
+      });
+
+      var total = document.createElement('td');
+      total.className = 'total';
+      total.textContent = done + '/' + boxes.length;
+      row.appendChild(total);
+
+      var actions = document.createElement('td');
+      actions.className = 'no-print';
+      var remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'remove-btn';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + name);
+      remove.addEventListener('click', function () { row.remove(); refreshEmpty(); });
+      actions.appendChild(remove);
+      row.appendChild(actions);
+
+      body.appendChild(row);
+      refreshEmpty();
+      form.reset();
+      msg.textContent = name + ' added to the table.';
+      nameInput.focus();
+    });
+
+    document.getElementById('clear-table-btn').addEventListener('click', function () {
+      if (!body.querySelector('tr:not(.empty-row)')) return;
+      if (!confirm('Remove everyone from the table?')) return;
+      body.querySelectorAll('tr:not(.empty-row)').forEach(function (r) { r.remove(); });
+      refreshEmpty();
+    });
+
+    // Print only the table
+    document.getElementById('print-btn').addEventListener('click', function () {
+      document.getElementById('print-date').textContent = 'Printed ' + new Date().toLocaleDateString();
+      document.body.classList.add('print-table');
+      window.print();
+    });
+    window.addEventListener('afterprint', function () { document.body.classList.remove('print-table'); });
   })();
 </script>
 </body>
