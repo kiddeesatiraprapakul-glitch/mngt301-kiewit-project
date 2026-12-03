@@ -94,6 +94,28 @@ h3 { font-size: 24px; }
 .progress { margin: 20px 0 0; font-size: 17px; font-weight: 700; }
 .btn-small { min-height: 44px; padding: 0 18px; font-size: 16px; background: var(--ink); color: var(--paper); border: 0; cursor: pointer; font-family: inherit; }
 .btn-small:hover { background: var(--ink-2); }
+.btn-add { background: var(--accent); color: var(--ink); }
+.btn-add:hover { background: #FBBF24; }
+.btn-ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--ink); }
+.btn-ghost:hover { background: var(--ink); color: var(--paper); }
+.form-msg { margin: 8px 0 0; font-size: 16px; color: var(--accent-text); min-height: 1.5em; }
+
+/* Crew skills table */
+.roster { margin-top: 32px; background: var(--white); border-radius: 10px; padding: 32px; }
+.roster-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 16px; }
+.print-date { margin: 0; font-size: 15px; color: var(--muted-2); }
+.table-scroll { overflow-x: auto; }
+.roster-table { width: 100%; border-collapse: collapse; font-size: 16px; min-width: 760px; }
+.roster-table th, .roster-table td { padding: 10px 12px; border-bottom: 1.5px solid var(--line); text-align: center; vertical-align: middle; }
+.roster-table th { font-size: 14px; font-weight: 700; color: var(--muted); background: var(--paper); line-height: 1.3; }
+.roster-table th:first-child, .roster-table .name-cell { text-align: left; }
+.roster-table .name-cell { font-weight: 700; }
+.roster-table .mark { font-size: 18px; color: #15803D; font-weight: 700; }
+.roster-table .mark.missing { color: #B91C1C; }
+.roster-table .total { font-weight: 700; }
+.roster-table .empty-row td { text-align: left; color: var(--muted-2); font-style: italic; }
+.remove-btn { background: none; border: 0; color: var(--accent-text); font: inherit; font-size: 15px; text-decoration: underline; cursor: pointer; padding: 4px; }
+.roster-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px; }
 
 /* Contact */
 .step-num { margin: 0; font-weight: 700; font-size: 32px; color: var(--accent-text); }
@@ -116,11 +138,24 @@ h3 { font-size: 24px; }
 
 @media (max-width: 600px) {
   section { padding: 64px 0 56px; }
-  .card, .checklist { padding: 24px; }
+  .card, .checklist, .roster { padding: 24px; }
   .split-img { height: 280px; }
   .stat-num { font-size: 52px; }
 }
 
 @media print {
   .site-header, .site-footer, .btn-small { display: none; }
+
+  /* Print table button: print only the crew skills table */
+  body.print-table { background: #fff; }
+  body.print-table main > :not(#checklist),
+  body.print-table #checklist .wrap > :not(#roster) { display: none; }
+  body.print-table #checklist { padding: 0; }
+  body.print-table #checklist .wrap { max-width: none; padding: 0; }
+  body.print-table #roster { margin: 0; padding: 0; }
+  body.print-table .no-print, body.print-table .roster-actions, body.print-table .empty-row { display: none; }
+  body.print-table .table-scroll { overflow: visible; }
+  body.print-table .roster-table { min-width: 0; font-size: 12px; }
+  body.print-table .roster-table th { background: #eee; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.print-table .roster-table tr { break-inside: avoid; }
 }
